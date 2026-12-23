@@ -1,5 +1,6 @@
 node_modules/
 dist/
 *.apk
+!Piyush2027-Tracker.apk
 .DS_Store
 *.local
