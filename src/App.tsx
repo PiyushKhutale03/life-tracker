@@ -128,13 +128,23 @@ export function App() {
 
   const handleExportBackup = async () => {
     const payload = await exportFullBackup();
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: "application/json",
-    });
+    const json = JSON.stringify(payload, null, 2);
+    const fileName = `piyush-life-tracker-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([json], fileName, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "Piyush 2027 Backup" });
+        notify("Backup shared");
+        return;
+      } catch {
+        // User canceled share or unsupported in WebView; fall back to download
+      }
+    }
+    const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `piyush-life-tracker-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
     notify("Backup exported");
