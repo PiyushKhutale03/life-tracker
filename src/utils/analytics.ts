@@ -1,6 +1,10 @@
+import { WORKOUT_TEMPLATES } from "../data/seedData";
 import type {
+  BodyPart,
   DailyLog,
   DiagnosticItem,
+  ExerciseTemplate,
+  SetEntry,
   Subject,
   SyllabusTopic,
   UserSettings,
@@ -311,4 +315,159 @@ export function computeDiagnostics(
   }
 
   return items;
+}
+
+export function estimate1RM(weightKg: number, reps: number): number {
+  if (weightKg <= 0 || reps <= 0) return 0;
+  return Math.round(weightKg * (1 + reps / 30) * 10) / 10;
+}
+
+export function parseTopRep(repRange: string): number {
+  const nums = repRange.match(/\d+/g)?.map(Number) ?? [];
+  return nums.length > 0 ? Math.max(...nums) : 10;
+}
+
+export function checkOverloadReady(sets: SetEntry[], repRange: string): boolean {
+  const completed = sets.filter((s) => s.reps > 0);
+  if (completed.length === 0) return false;
+  const topRep = parseTopRep(repRange);
+  return completed.every((s) => s.reps >= topRep);
+}
+
+function resolveBodyPart(
+  exId: string,
+  explicit: BodyPart | undefined,
+  templates: Record<"Gym A" | "Gym B" | "Gym C", ExerciseTemplate[]>
+): BodyPart {
+  if (explicit) return explicit;
+  for (const day of ["Gym A", "Gym B", "Gym C"] as const) {
+    const found = templates[day].find((t) => t.id === exId) ?? WORKOUT_TEMPLATES[day].find((t) => t.id === exId);
+    if (found) return found.bodyPart;
+  }
+  return "Shoulders";
+}
+
+export interface BodyPartGrowthPoint {
+  date: string;
+  label: string;
+  volumeKg: number;
+  bestEst1RM: number;
+  setsCompleted: number;
+}
+
+export interface BodyPartSummary {
+  bodyPart: BodyPart;
+  weeklySets: number;
+  weeklyVolumeKg: number;
+  latestEst1RM: number;
+  delta1RM: number;
+}
+
+const BODY_PARTS: BodyPart[] = ["Shoulders", "Back", "Chest", "Arms", "Legs"];
+
+export function buildBodyPartWeeklySummary(
+  logs: DailyLog[],
+  templates: Record<"Gym A" | "Gym B" | "Gym C", ExerciseTemplate[]>
+): BodyPartSummary[] {
+  const last7 = logs.slice(-7);
+  return BODY_PARTS.map((bp) => {
+    let weeklySets = 0;
+    let weeklyVolumeKg = 0;
+
+    for (const log of last7) {
+      for (const ex of log.exercises) {
+        if (resolveBodyPart(ex.id, ex.bodyPart, templates) === bp) {
+          for (const s of ex.sets) {
+            if (s.reps > 0) {
+              weeklySets += 1;
+              weeklyVolumeKg += Math.round(s.weightKg * s.reps);
+            }
+          }
+        }
+      }
+    }
+
+    const series = buildBodyPartSeries(logs, bp, templates);
+    const first = series[0]?.bestEst1RM ?? 0;
+    const latest = series[series.length - 1]?.bestEst1RM ?? 0;
+
+    return {
+      bodyPart: bp,
+      weeklySets,
+      weeklyVolumeKg,
+      latestEst1RM: latest,
+      delta1RM: Math.round((latest - first) * 10) / 10,
+    };
+  });
+}
+
+export function buildBodyPartSeries(
+  logs: DailyLog[],
+  bodyPart: BodyPart,
+  templates: Record<"Gym A" | "Gym B" | "Gym C", ExerciseTemplate[]>
+): BodyPartGrowthPoint[] {
+  const points: BodyPartGrowthPoint[] = [];
+  for (const log of logs) {
+    let volumeKg = 0;
+    let bestEst1RM = 0;
+    let setsCompleted = 0;
+
+    for (const ex of log.exercises) {
+      if (resolveBodyPart(ex.id, ex.bodyPart, templates) === bodyPart) {
+        for (const s of ex.sets) {
+          if (s.reps > 0) {
+            setsCompleted += 1;
+            volumeKg += s.weightKg * s.reps;
+            const est = estimate1RM(s.weightKg, s.reps);
+            if (est > bestEst1RM) bestEst1RM = est;
+          }
+        }
+      }
+    }
+
+    if (setsCompleted > 0) {
+      points.push({
+        date: log.date,
+        label: shortDate(log.date),
+        volumeKg: Math.round(volumeKg),
+        bestEst1RM,
+        setsCompleted,
+      });
+    }
+  }
+  return points;
+}
+
+export function buildExerciseSeries(
+  logs: DailyLog[],
+  exerciseId: string
+): { date: string; label: string; topWeightKg: number; est1RM: number; volumeKg: number }[] {
+  const points: { date: string; label: string; topWeightKg: number; est1RM: number; volumeKg: number }[] = [];
+  for (const log of logs) {
+    const ex = log.exercises.find((e) => e.id === exerciseId);
+    if (!ex) continue;
+    let topWeightKg = 0;
+    let est1RM = 0;
+    let volumeKg = 0;
+    let anyReps = false;
+    for (const s of ex.sets) {
+      if (s.reps > 0) {
+        anyReps = true;
+        if (s.weightKg > topWeightKg) topWeightKg = s.weightKg;
+        const est = estimate1RM(s.weightKg, s.reps);
+        if (est > est1RM) est1RM = est;
+        volumeKg += s.weightKg * s.reps;
+      }
+    }
+    if (anyReps) {
+      points.push({
+        date: log.date,
+        label: shortDate(log.date),
+        topWeightKg,
+        est1RM,
+        volumeKg: Math.round(volumeKg),
+      });
+    }
+  }
+  return points;
 }

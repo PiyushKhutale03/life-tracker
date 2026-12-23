@@ -1,7 +1,8 @@
-import { DEFAULT_SETTINGS, INITIAL_SYLLABUS } from "../data/seedData";
+import { DEFAULT_SETTINGS, INITIAL_SYLLABUS, WORKOUT_TEMPLATES } from "../data/seedData";
 import type {
   BackupPayload,
   DailyLog,
+  ExerciseTemplate,
   PhysiquePhoto,
   SyllabusTopic,
   UserSettings,
@@ -103,6 +104,25 @@ export async function saveSettings(settings: UserSettings): Promise<void> {
   await putInStore("meta", { key: "settings", value: settings });
 }
 
+export type WorkoutTemplateMap = Record<"Gym A" | "Gym B" | "Gym C", ExerciseTemplate[]>;
+
+export async function loadWorkoutTemplates(): Promise<WorkoutTemplateMap> {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("meta", "readonly");
+    const req = tx.objectStore("meta").get("workoutTemplates");
+    req.onsuccess = () => {
+      const row = req.result as { key: string; value: WorkoutTemplateMap } | undefined;
+      resolve(row ? row.value : WORKOUT_TEMPLATES);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveWorkoutTemplates(templates: WorkoutTemplateMap): Promise<void> {
+  await putInStore("meta", { key: "workoutTemplates", value: templates });
+}
+
 export async function loadAllLogs(): Promise<DailyLog[]> {
   const rows = await getAllFromStore<DailyLog>("dailyLogs");
   return rows.sort((a, b) => a.date.localeCompare(b.date));
@@ -155,19 +175,21 @@ export async function deletePhoto(id: string): Promise<void> {
 }
 
 export async function exportFullBackup(): Promise<BackupPayload> {
-  const [settings, dailyLogs, syllabus, photos] = await Promise.all([
+  const [settings, dailyLogs, syllabus, photos, workoutTemplates] = await Promise.all([
     loadSettings(),
     loadAllLogs(),
     loadSyllabus(),
     loadPhotos(),
+    loadWorkoutTemplates(),
   ]);
   return {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     settings,
     dailyLogs,
     syllabus,
     photos,
+    workoutTemplates,
   };
 }
 
@@ -181,6 +203,9 @@ export async function importFullBackup(payload: BackupPayload): Promise<void> {
     clearStore("photos"),
   ]);
   await saveSettings({ ...DEFAULT_SETTINGS, ...(payload.settings ?? {}) });
+  if (payload.workoutTemplates) {
+    await saveWorkoutTemplates(payload.workoutTemplates);
+  }
   if (payload.dailyLogs.length > 0) {
     await putManyInStore("dailyLogs", payload.dailyLogs);
   }

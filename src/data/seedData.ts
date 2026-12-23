@@ -34,30 +34,30 @@ export const DAY_SCHEDULE_HINT: Record<number, DayType> = {
 
 export const WORKOUT_TEMPLATES: Record<"Gym A" | "Gym B" | "Gym C", ExerciseTemplate[]> = {
   "Gym A": [
-    { id: "zercher-squat", name: "Zercher Squat (Parallel, Pad Elbows)", targetSets: 3, repRange: "6-8", restNote: "2-3m" },
-    { id: "incline-db-press", name: "Incline Dumbbell Press", targetSets: 3, repRange: "8-10", restNote: "2m" },
-    { id: "lat-pulldown", name: "Lat Pulldown", targetSets: 3, repRange: "8-12", restNote: "2m" },
-    { id: "lateral-raise-a", name: "Lateral Raise", targetSets: 4, repRange: "12-20", restNote: "60-90s" },
-    { id: "cable-curl", name: "Cable Curl", targetSets: 2, repRange: "10-12", restNote: "60-90s" },
-    { id: "rope-pushdown", name: "Rope Triceps Pushdown", targetSets: 2, repRange: "10-12", restNote: "60-90s" },
+    { id: "zercher-squat", name: "Zercher Squat (Parallel, Pad Elbows)", bodyPart: "Legs", targetSets: 3, repRange: "6-8", restNote: "2-3m" },
+    { id: "incline-db-press", name: "Incline Dumbbell Press", bodyPart: "Chest", targetSets: 3, repRange: "8-10", restNote: "2m" },
+    { id: "lat-pulldown", name: "Lat Pulldown", bodyPart: "Back", targetSets: 3, repRange: "8-12", restNote: "2m" },
+    { id: "lateral-raise-a", name: "Lateral Raise", bodyPart: "Shoulders", targetSets: 4, repRange: "12-20", restNote: "60-90s" },
+    { id: "cable-curl", name: "Cable Curl", bodyPart: "Arms", targetSets: 2, repRange: "10-12", restNote: "60-90s" },
+    { id: "rope-pushdown", name: "Rope Triceps Pushdown", bodyPart: "Arms", targetSets: 2, repRange: "10-12", restNote: "60-90s" },
   ],
   "Gym B": [
-    { id: "leg-curl", name: "Lying / Seated Leg Curl", targetSets: 3, repRange: "10-12", restNote: "90s" },
-    { id: "barbell-bench", name: "Barbell Bench Press", targetSets: 3, repRange: "6-8", restNote: "2-3m" },
-    { id: "cable-row", name: "Seated / Chest-Supported Row", targetSets: 3, repRange: "8-12", restNote: "2m" },
-    { id: "adductor", name: "Adductor Machine", targetSets: 2, repRange: "12-15", restNote: "60s" },
-    { id: "face-pull", name: "Face Pull / Rear Delt Fly", targetSets: 3, repRange: "15", restNote: "60s" },
-    { id: "hammer-curl", name: "Hammer Curl", targetSets: 2, repRange: "10-12", restNote: "60s" },
+    { id: "leg-curl", name: "Lying / Seated Leg Curl", bodyPart: "Legs", targetSets: 3, repRange: "10-12", restNote: "90s" },
+    { id: "barbell-bench", name: "Barbell Bench Press", bodyPart: "Chest", targetSets: 3, repRange: "6-8", restNote: "2-3m" },
+    { id: "cable-row", name: "Seated / Chest-Supported Row", bodyPart: "Back", targetSets: 3, repRange: "8-12", restNote: "2m" },
+    { id: "adductor", name: "Adductor Machine", bodyPart: "Legs", targetSets: 2, repRange: "12-15", restNote: "60s" },
+    { id: "face-pull", name: "Face Pull / Rear Delt Fly", bodyPart: "Shoulders", targetSets: 3, repRange: "15", restNote: "60s" },
+    { id: "hammer-curl", name: "Hammer Curl", bodyPart: "Arms", targetSets: 2, repRange: "10-12", restNote: "60s" },
   ],
   "Gym C": [
-    { id: "assisted-pullup", name: "Assisted Pull-Ups (20s Hang Warmup)", targetSets: 3, repRange: "5-8", restNote: "2-3m" },
-    { id: "slow-negatives", name: "Slow Pull-Up Negatives (4-5s)", targetSets: 2, repRange: "3", restNote: "2m" },
-    { id: "ohp", name: "Overhead Press", targetSets: 3, repRange: "6-8", restNote: "2-3m" },
-    { id: "leg-press", name: "Leg Press (Feet Low & Close)", targetSets: 3, repRange: "10-12", restNote: "2m" },
-    { id: "leg-extension", name: "Leg Extension", targetSets: 2, repRange: "12-15", restNote: "60-90s" },
-    { id: "cable-fly", name: "Cable Fly / Dips", targetSets: 3, repRange: "10-15", restNote: "90s" },
-    { id: "lateral-raise-c", name: "Lateral Raise", targetSets: 3, repRange: "15-20", restNote: "60s" },
-    { id: "oh-tricep", name: "Overhead Triceps Extension", targetSets: 2, repRange: "10-12", restNote: "60s" },
+    { id: "assisted-pullup", name: "Assisted Pull-Ups (20s Hang Warmup)", bodyPart: "Back", targetSets: 3, repRange: "5-8", restNote: "2-3m" },
+    { id: "slow-negatives", name: "Slow Pull-Up Negatives (4-5s)", bodyPart: "Back", targetSets: 2, repRange: "3", restNote: "2m" },
+    { id: "ohp", name: "Overhead Press", bodyPart: "Shoulders", targetSets: 3, repRange: "6-8", restNote: "2-3m" },
+    { id: "leg-press", name: "Leg Press (Feet Low & Close)", bodyPart: "Legs", targetSets: 3, repRange: "10-12", restNote: "2m" },
+    { id: "leg-extension", name: "Leg Extension", bodyPart: "Legs", targetSets: 2, repRange: "12-15", restNote: "60-90s" },
+    { id: "cable-fly", name: "Cable Fly / Dips", bodyPart: "Chest", targetSets: 3, repRange: "10-15", restNote: "90s" },
+    { id: "lateral-raise-c", name: "Lateral Raise", bodyPart: "Shoulders", targetSets: 3, repRange: "15-20", restNote: "60s" },
+    { id: "oh-tricep", name: "Overhead Triceps Extension", bodyPart: "Arms", targetSets: 2, repRange: "10-12", restNote: "60s" },
   ],
 };
 
@@ -127,15 +127,19 @@ function formatDateOffset(daysAgo: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function buildEmptyLog(dateStr: string): DailyLog {
+export function buildEmptyLog(
+  dateStr: string,
+  customTemplates?: Record<"Gym A" | "Gym B" | "Gym C", ExerciseTemplate[]>
+): DailyLog {
   const [y, m, d] = dateStr.split("-").map(Number);
   const dow = new Date(y, m - 1, d).getDay();
   const dayType = DAY_SCHEDULE_HINT[dow] ?? "Rest";
   const isVegDay = dow === 1 || dow === 4;
   const isMondayFast = dow === 1;
+  const sourceTemplates = customTemplates ?? WORKOUT_TEMPLATES;
   const templates =
     dayType === "Gym A" || dayType === "Gym B" || dayType === "Gym C"
-      ? WORKOUT_TEMPLATES[dayType]
+      ? sourceTemplates[dayType]
       : [];
 
   return {
@@ -153,9 +157,12 @@ export function buildEmptyLog(dateStr: string): DailyLog {
     foodSpendInr: 0,
     presetCounts: {},
     workoutDone: false,
+    cycleWeek: 1,
+    isDeload: false,
     exercises: templates.map((t) => ({
       id: t.id,
       name: t.name,
+      bodyPart: t.bodyPart,
       sets: Array.from({ length: t.targetSets }, () => ({ weightKg: 0, reps: 0 })),
     })),
     runMinutes: 0,
@@ -183,6 +190,7 @@ export function generateSampleLogs(): DailyLog[] {
     const isRun = base.dayType === "Easy Run";
     const weight = Number((87.2 - (13 - ago) * 0.08 + (ago % 3 === 0 ? 0.15 : -0.1)).toFixed(1));
 
+    const progressStep = Math.floor((13 - ago) / 4);
     logs.push({
       ...base,
       calories: base.isMondayFast ? 1960 : isGym ? 2280 : isRun ? 2180 : 2040,
@@ -194,11 +202,13 @@ export function generateSampleLogs(): DailyLog[] {
       steps: isRun ? 10500 : isGym ? 7800 : 9100,
       foodSpendInr: base.isVegDay ? 118 : 172,
       workoutDone: ago !== 4,
+      cycleWeek: ago < 7 ? 2 : 1,
+      isDeload: false,
       exercises: base.exercises.map((ex, idx) => ({
         ...ex,
         sets: ex.sets.map(() => ({
-          weightKg: idx === 0 ? 40 : 12 + idx * 2.5,
-          reps: 8 + (idx % 3) * 2,
+          weightKg: idx === 0 ? 37.5 + progressStep * 2.5 : 10 + idx * 2.5 + progressStep * 1.25,
+          reps: 7 + (idx % 3) * 2 + (ago < 5 ? 1 : 0),
         })),
       })),
       runMinutes: isRun ? (base.date.endsWith("6") ? 42 : 34) : 0,

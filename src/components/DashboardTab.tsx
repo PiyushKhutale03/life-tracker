@@ -35,7 +35,7 @@ interface DashboardTabProps {
   logs: DailyLog[];
   syllabus: SyllabusTopic[];
   settings: UserSettings;
-  onGoToTab: (tab: "dashboard" | "daily" | "syllabus" | "physique" | "settings") => void;
+  onGoToTab: (tab: "dashboard" | "daily" | "workout" | "syllabus" | "physique" | "settings") => void;
   onLoadSampleData: () => void;
 }
 

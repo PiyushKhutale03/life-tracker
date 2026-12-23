@@ -1,5 +1,7 @@
 export type DayType = "Gym A" | "Gym B" | "Gym C" | "Easy Run" | "Rest";
 
+export type BodyPart = "Shoulders" | "Back" | "Chest" | "Arms" | "Legs";
+
 export type Subject = "Quant" | "Reasoning" | "English" | "GA & Banking";
 
 export type TopicStatus = "Not Started" | "Learning" | "Practiced" | "Mastered";
@@ -14,14 +16,17 @@ export interface SetEntry {
 export interface ExerciseTemplate {
   id: string;
   name: string;
+  bodyPart: BodyPart;
   targetSets: number;
   repRange: string;
   restNote: string;
+  isCustom?: boolean;
 }
 
 export interface ExerciseLog {
   id: string;
   name: string;
+  bodyPart?: BodyPart;
   sets: SetEntry[];
 }
 
@@ -52,6 +57,8 @@ export interface DailyLog {
   foodSpendInr: number;
   presetCounts: Record<string, number>;
   workoutDone: boolean;
+  cycleWeek?: 1 | 2 | 3 | 4;
+  isDeload?: boolean;
   exercises: ExerciseLog[];
   runMinutes: number;
   runKm: number;
@@ -114,6 +121,7 @@ export interface BackupPayload {
   dailyLogs: DailyLog[];
   syllabus: SyllabusTopic[];
   photos: PhysiquePhoto[];
+  workoutTemplates?: Record<"Gym A" | "Gym B" | "Gym C", ExerciseTemplate[]>;
 }
 
 export interface DiagnosticItem {

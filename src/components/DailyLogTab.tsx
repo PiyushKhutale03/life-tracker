@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { Check, Minus, Plus, RotateCcw, Save } from "lucide-react";
-import { buildEmptyLog, FOOD_PRESETS, WORKOUT_TEMPLATES } from "../data/seedData";
+import { ArrowRight, Check, Dumbbell, Minus, Plus, RotateCcw, Save } from "lucide-react";
+import { buildEmptyLog, FOOD_PRESETS } from "../data/seedData";
+import type { WorkoutTemplateMap } from "../db/storage";
 import type { DailyLog, DayType, UserSettings } from "../types";
 import { getCalorieTargetForDay } from "../utils/analytics";
 
 interface DailyLogTabProps {
   logs: DailyLog[];
   settings: UserSettings;
+  templates: WorkoutTemplateMap;
   onSaveLog: (log: DailyLog) => Promise<void>;
+  onOpenWorkoutTab: () => void;
 }
 
 const DAY_TYPES: DayType[] = ["Gym A", "Gym B", "Gym C", "Easy Run", "Rest"];
@@ -15,41 +18,40 @@ const DAY_TYPES: DayType[] = ["Gym A", "Gym B", "Gym C", "Easy Run", "Rest"];
 export const DailyLogTab: React.FC<DailyLogTabProps> = ({
   logs,
   settings,
+  templates,
   onSaveLog,
+  onOpenWorkoutTab,
 }) => {
   const todayStr = new Date().toISOString().slice(0, 10);
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [form, setForm] = useState<DailyLog>(() => {
     const existing = logs.find((l) => l.date === todayStr);
-    return existing ? existing : buildEmptyLog(todayStr);
+    return existing ? existing : buildEmptyLog(todayStr, templates);
   });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const existing = logs.find((l) => l.date === selectedDate);
-    setForm(existing ? existing : buildEmptyLog(selectedDate));
-  }, [selectedDate, logs]);
-
-  const previousSameWorkout = logs
-    .filter((l) => l.date < selectedDate && l.dayType === form.dayType && l.workoutDone)
-    .slice(-1)[0];
+    setForm(existing ? existing : buildEmptyLog(selectedDate, templates));
+  }, [selectedDate, logs, templates]);
 
   const handleDayTypeChange = (dayType: DayType) => {
-    const templates =
+    const list =
       dayType === "Gym A" || dayType === "Gym B" || dayType === "Gym C"
-        ? WORKOUT_TEMPLATES[dayType]
+        ? templates[dayType]
         : [];
     const shouldReplaceExercises =
-      templates.length > 0 &&
-      (form.exercises.length === 0 || form.exercises[0]?.id !== templates[0]?.id);
+      list.length > 0 &&
+      (form.exercises.length === 0 || form.exercises[0]?.id !== list[0]?.id);
 
     setForm((prev) => ({
       ...prev,
       dayType,
       exercises: shouldReplaceExercises
-        ? templates.map((t) => ({
+        ? list.map((t) => ({
             id: t.id,
             name: t.name,
+            bodyPart: t.bodyPart,
             sets: Array.from({ length: t.targetSets }, () => ({ weightKg: 0, reps: 0 })),
           }))
         : dayType === "Easy Run" || dayType === "Rest"
@@ -75,19 +77,6 @@ export const DailyLogTab: React.FC<DailyLogTabProps> = ({
         fibre: Math.max(0, Math.round((prev.fibre + preset.fibre * delta) * 10) / 10),
         foodSpendInr: Math.max(0, Math.round((prev.foodSpendInr + preset.costInr * delta) * 10) / 10),
       };
-    });
-  };
-
-  const handleSetChange = (exIdx: number, setIdx: number, field: "weightKg" | "reps", val: number) => {
-    setForm((prev) => {
-      const nextExercises = prev.exercises.map((ex, i) => {
-        if (i !== exIdx) return ex;
-        return {
-          ...ex,
-          sets: ex.sets.map((s, j) => (j === setIdx ? { ...s, [field]: val } : s)),
-        };
-      });
-      return { ...prev, exercises: nextExercises };
     });
   };
 
@@ -345,105 +334,43 @@ export const DailyLogTab: React.FC<DailyLogTabProps> = ({
         </section>
       </div>
 
-      {/* Workout Section */}
+      {/* Workout Summary Link + Notes */}
       <section className="app-surface rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">
-              Workout Tracker — {form.dayType}
+            <h2 className="text-base font-semibold flex items-center gap-2">
+              <Dumbbell className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+              Workout — {form.dayType}
             </h2>
-            <p className="text-xs text-muted-token">
-              {form.dayType.startsWith("Gym")
-                ? "Hit top of rep range on all sets, then add 2.5 kg next session."
+            <p className="text-xs text-muted-token mt-0.5">
+              {form.exercises.length > 0
+                ? `${form.exercises.length} exercises scheduled · Log weights, progressive overload & deload in the Workout tab.`
                 : form.dayType === "Easy Run"
-                ? "Keep pace conversational (Tue 30–35m, Sat 40–45m)."
-                : "Active recovery day — target 8–10k steps + 1 clean pull-up practice if feeling fresh."}
+                ? `Run logged: ${form.runMinutes} min / ${form.runKm} km · Edit details in the Workout tab.`
+                : "Rest & recovery day — focus on 8–10k steps."}
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-xl app-muted cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.workoutDone}
-              onChange={(e) => setForm((p) => ({ ...p, workoutDone: e.target.checked }))}
-              className="w-4 h-4 rounded"
-            />
-            <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            Mark Session Complete
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-xl app-muted cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.workoutDone}
+                onChange={(e) => setForm((p) => ({ ...p, workoutDone: e.target.checked }))}
+                className="w-4 h-4 rounded"
+              />
+              <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+              Done
+            </label>
+            <button
+              type="button"
+              onClick={onOpenWorkoutTab}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold"
+            >
+              Open Workout Tab
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
-
-        {form.dayType === "Easy Run" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
-            <div>
-              <label htmlFor="run-min" className="block text-xs text-muted-token mb-1">Run Duration (min)</label>
-              <input id="run-min" type="number" min={0} value={form.runMinutes} onChange={(e) => setForm((p) => ({ ...p, runMinutes: Number(e.target.value) }))} className="w-full app-muted border border-token rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label htmlFor="run-km" className="block text-xs text-muted-token mb-1">Distance (km)</label>
-              <input id="run-km" type="number" min={0} step="any" value={form.runKm} onChange={(e) => setForm((p) => ({ ...p, runKm: Number(e.target.value) }))} className="w-full app-muted border border-token rounded-lg px-3 py-2 text-sm" />
-            </div>
-          </div>
-        )}
-
-        {form.exercises.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {form.exercises.map((ex, exIdx) => {
-              const tmpl =
-                form.dayType === "Gym A" || form.dayType === "Gym B" || form.dayType === "Gym C"
-                  ? WORKOUT_TEMPLATES[form.dayType].find((t) => t.id === ex.id)
-                  : undefined;
-              const prevEx = previousSameWorkout?.exercises.find((p) => p.id === ex.id);
-              const prevSummary = prevEx
-                ? prevEx.sets.map((s) => `${s.weightKg}×${s.reps}`).join(", ")
-                : null;
-
-              return (
-                <div key={ex.id} className="app-muted rounded-xl p-3.5 space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-semibold">{ex.name}</p>
-                      <p className="text-xs text-muted-token">
-                        {tmpl ? `${tmpl.targetSets} sets × ${tmpl.repRange} reps · rest ${tmpl.restNote}` : ""}
-                      </p>
-                    </div>
-                    {prevSummary && (
-                      <span className="text-xs text-sky-400 shrink-0">Prev: {prevSummary}</span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {ex.sets.map((s, setIdx) => (
-                      <div key={setIdx} className="rounded-lg border border-token p-2 space-y-1">
-                        <span className="block text-[11px] text-muted-token">Set {setIdx + 1}</span>
-                        <div className="flex items-center gap-1">
-                          <input
-                            aria-label={`${ex.name} Set ${setIdx + 1} weight kg`}
-                            type="number"
-                            min={0}
-                            step="any"
-                            placeholder="kg"
-                            value={s.weightKg || ""}
-                            onChange={(e) => handleSetChange(exIdx, setIdx, "weightKg", Number(e.target.value))}
-                            className="w-full app-surface rounded px-1.5 py-1 text-xs"
-                          />
-                          <span className="text-xs text-muted-token">×</span>
-                          <input
-                            aria-label={`${ex.name} Set ${setIdx + 1} reps`}
-                            type="number"
-                            min={0}
-                            placeholder="reps"
-                            value={s.reps || ""}
-                            onChange={(e) => handleSetChange(exIdx, setIdx, "reps", Number(e.target.value))}
-                            className="w-full app-surface rounded px-1.5 py-1 text-xs"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
 
         <div>
           <label htmlFor="daily-notes" className="block text-xs text-muted-token mb-1">Daily Notes / Mentor Check-in Notes</label>

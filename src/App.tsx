@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarCheck2,
   Camera,
+  Dumbbell,
   LayoutDashboard,
   Moon,
   Settings,
@@ -14,7 +15,8 @@ import { DailyLogTab } from "./components/DailyLogTab";
 import { PhysiqueTab } from "./components/PhysiqueTab";
 import { SettingsTab } from "./components/SettingsTab";
 import { SyllabusTab } from "./components/SyllabusTab";
-import { DEFAULT_SETTINGS, generateSampleLogs } from "./data/seedData";
+import { WorkoutTab } from "./components/WorkoutTab";
+import { DEFAULT_SETTINGS, generateSampleLogs, WORKOUT_TEMPLATES } from "./data/seedData";
 import {
   deletePhoto,
   exportFullBackup,
@@ -23,12 +25,15 @@ import {
   loadPhotos,
   loadSettings,
   loadSyllabus,
+  loadWorkoutTemplates,
   replaceAllLogs,
   resetSyllabusDefaults,
   saveDailyLog,
   savePhoto,
   saveSettings,
   saveSyllabusTopic,
+  saveWorkoutTemplates,
+  type WorkoutTemplateMap,
 } from "./db/storage";
 import type {
   BackupPayload,
@@ -38,14 +43,15 @@ import type {
   UserSettings,
 } from "./types";
 
-type TabId = "dashboard" | "daily" | "syllabus" | "physique" | "settings";
+type TabId = "dashboard" | "daily" | "workout" | "syllabus" | "physique" | "settings";
 
-const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "daily", label: "Daily Log", icon: CalendarCheck2 },
-  { id: "syllabus", label: "Syllabus", icon: BookOpen },
-  { id: "physique", label: "Physique", icon: Camera },
-  { id: "settings", label: "Budget & Backup", icon: Settings },
+const TABS: { id: TabId; shortLabel: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "dashboard", shortLabel: "Home", label: "Dashboard", icon: LayoutDashboard },
+  { id: "daily", shortLabel: "Daily", label: "Daily Log", icon: CalendarCheck2 },
+  { id: "workout", shortLabel: "Workout", label: "Workout", icon: Dumbbell },
+  { id: "syllabus", shortLabel: "Study", label: "Syllabus", icon: BookOpen },
+  { id: "physique", shortLabel: "Body", label: "Physique", icon: Camera },
+  { id: "settings", shortLabel: "Backup", label: "Budget & Backup", icon: Settings },
 ];
 
 export function App() {
@@ -56,6 +62,7 @@ export function App() {
   const [logs, setLogs] = useState<DailyLog[]>([]);
   const [syllabus, setSyllabus] = useState<SyllabusTopic[]>([]);
   const [photos, setPhotos] = useState<PhysiquePhoto[]>([]);
+  const [templates, setTemplates] = useState<WorkoutTemplateMap>(WORKOUT_TEMPLATES);
 
   const notify = (msg: string) => {
     setStatusMessage(msg);
@@ -64,17 +71,19 @@ export function App() {
 
   useEffect(() => {
     async function init() {
-      const [loadedSettings, loadedLogs, loadedSyllabus, loadedPhotos] =
+      const [loadedSettings, loadedLogs, loadedSyllabus, loadedPhotos, loadedTemplates] =
         await Promise.all([
           loadSettings(),
           loadAllLogs(),
           loadSyllabus(),
           loadPhotos(),
+          loadWorkoutTemplates(),
         ]);
       setSettings(loadedSettings);
       setLogs(loadedLogs);
       setSyllabus(loadedSyllabus);
       setPhotos(loadedPhotos);
+      setTemplates(loadedTemplates);
       setLoading(false);
     }
     void init();
@@ -120,6 +129,12 @@ export function App() {
     notify("Photo deleted");
   };
 
+  const handleSaveTemplates = async (next: WorkoutTemplateMap) => {
+    await saveWorkoutTemplates(next);
+    setTemplates(next);
+    notify("Workout exercises updated");
+  };
+
   const handleSaveSettings = async (next: UserSettings) => {
     await saveSettings(next);
     setSettings(next);
@@ -152,17 +167,19 @@ export function App() {
 
   const handleImportBackup = async (payload: BackupPayload) => {
     await importFullBackup(payload);
-    const [loadedSettings, loadedLogs, loadedSyllabus, loadedPhotos] =
+    const [loadedSettings, loadedLogs, loadedSyllabus, loadedPhotos, loadedTemplates] =
       await Promise.all([
         loadSettings(),
         loadAllLogs(),
         loadSyllabus(),
         loadPhotos(),
+        loadWorkoutTemplates(),
       ]);
     setSettings(loadedSettings);
     setLogs(loadedLogs);
     setSyllabus(loadedSyllabus);
     setPhotos(loadedPhotos);
+    setTemplates(loadedTemplates);
     notify("Backup restored");
   };
 
@@ -270,7 +287,17 @@ export function App() {
               <DailyLogTab
                 logs={logs}
                 settings={settings}
+                templates={templates}
                 onSaveLog={handleSaveLog}
+                onOpenWorkoutTab={() => setActiveTab("workout")}
+              />
+            )}
+            {activeTab === "workout" && (
+              <WorkoutTab
+                logs={logs}
+                templates={templates}
+                onSaveLog={handleSaveLog}
+                onSaveTemplates={handleSaveTemplates}
               />
             )}
             {activeTab === "syllabus" && (
@@ -307,7 +334,7 @@ export function App() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-20 app-surface border-b-0 border-x-0 grid grid-cols-5"
+        className="md:hidden fixed bottom-0 inset-x-0 z-20 app-surface border-b-0 border-x-0 grid grid-cols-6"
       >
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -317,12 +344,12 @@ export function App() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center py-2.5 text-[11px] font-medium ${
+              className={`flex flex-col items-center justify-center py-2.5 text-[10px] font-medium ${
                 active ? "text-emerald-400" : "text-muted-token"
               }`}
             >
               <Icon className="w-4 h-4 mb-0.5" aria-hidden="true" />
-              {tab.label.split(" ")[0]}
+              {tab.shortLabel}
             </button>
           );
         })}
